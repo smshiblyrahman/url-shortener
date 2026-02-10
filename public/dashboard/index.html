@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card { @apply bg-white rounded-xl shadow-sm border border-gray-100 p-6; }
+        .stat-card { @apply bg-white rounded-xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-shadow; }
+        .btn-primary { @apply bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors font-medium; }
+        .btn-secondary { @apply bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 transition-colors font-medium; }
+        .input-field { @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none; }
+        .toast { position: fixed; top: 20px; right: 20px; z-index: 1000; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div id="toast-container" class="toast"></div>
+
+    <!-- Auth Section -->
+    <div id="auth-section" class="min-h-screen flex items-center justify-center">
+        <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold gradient-bg bg-clip-text text-transparent">🔗 Shorty</h1>
+                <p class="text-gray-500 mt-2">URL Shortener with Analytics</p>
+            </div>
+
+            <div id="login-form">
+                <h2 class="text-xl font-semibold mb-4">Sign In</h2>
+                <form onsubmit="handleLogin(event)">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                        <input type="email" id="login-email" class="input-field" placeholder="john@example.com" required>
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                        <input type="password" id="login-password" class="input-field" placeholder="••••••••" required>
+                    </div>
+                    <button type="submit" class="btn-primary w-full">Sign In</button>
+                </form>
+                <p class="text-center mt-4 text-sm text-gray-500">
+                    Don't have an account? <a href="#" onclick="toggleAuth()" class="text-indigo-600 hover:underline">Sign Up</a>
+                </p>
+            </div>
+
+            <div id="register-form" class="hidden">
+                <h2 class="text-xl font-semibold mb-4">Create Account</h2>
+                <form onsubmit="handleRegister(event)">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                        <input type="text" id="reg-name" class="input-field" placeholder="John Doe" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                        <input type="email" id="reg-email" class="input-field" placeholder="john@example.com" required>
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                        <input type="password" id="reg-password" class="input-field" placeholder="••••••••" minlength="8" required>
+                    </div>
+                    <button type="submit" class="btn-primary w-full">Create Account</button>
+                </form>
+                <p class="text-center mt-4 text-sm text-gray-500">
+                    Already have an account? <a href="#" onclick="toggleAuth()" class="text-indigo-600 hover:underline">Sign In</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Section -->
+    <div id="dashboard-section" class="hidden">
+        <nav class="bg-white shadow-sm border-b border-gray-100">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between h-16 items-center">
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl">🔗</span>
+                        <span class="text-xl font-bold gradient-bg bg-clip-text text-transparent">Shorty</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span id="user-name" class="text-sm text-gray-600"></span>
+                        <button onclick="logout()" class="btn-secondary text-sm">Logout</button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="card mb-8 fade-in">
+                <h2 class="text-lg font-semibold mb-4">✂️ Shorten a URL</h2>
+                <form onsubmit="handleCreateUrl(event)" class="flex gap-3 flex-wrap">
+                    <input type="url" id="original-url" class="input-field flex-1 min-w-[300px]" placeholder="https://www.example.com/very-long-url" required>
+                    <input type="text" id="custom-alias" class="input-field w-40" placeholder="Custom alias">
+                    <input type="text" id="url-title" class="input-field w-48" placeholder="Title (optional)">
+                    <button type="submit" class="btn-primary">Shorten</button>
+                </form>
+                <div id="created-url" class="hidden mt-4 p-4 bg-green-50 rounded-lg border border-green-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-green-600 font-medium">URL shortened successfully!</p>
+                            <a id="short-url-link" href="#" target="_blank" class="text-indigo-600 font-semibold text-lg hover:underline"></a>
+                        </div>
+                        <button onclick="copyShortUrl()" class="btn-secondary text-sm">📋 Copy</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="stat-card fade-in">
+                    <p class="text-sm text-gray-500 mb-1">Total Clicks</p>
+                    <p id="stat-total-clicks" class="text-3xl font-bold text-gray-900">-</p>
+                </div>
+                <div class="stat-card fade-in">
+                    <p class="text-sm text-gray-500 mb-1">Today's Clicks</p>
+                    <p id="stat-today-clicks" class="text-3xl font-bold text-indigo-600">-</p>
+                </div>
+                <div class="stat-card fade-in">
+                    <p class="text-sm text-gray-500 mb-1">This Week</p>
+                    <p id="stat-week-clicks" class="text-3xl font-bold text-purple-600">-</p>
+                </div>
+                <div class="stat-card fade-in">
+                    <p class="text-sm text-gray-500 mb-1">Active Links</p>
+                    <p id="stat-active-links" class="text-3xl font-bold text-green-600">-</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="card fade-in">
+                    <h3 class="text-lg font-semibold mb-4">📈 Clicks Over Time</h3>
+                    <canvas id="clicks-chart" height="200"></canvas>
+                </div>
+                <div class="card fade-in">
+                    <h3 class="text-lg font-semibold mb-4">🌍 Top Countries</h3>
+                    <canvas id="countries-chart" height="200"></canvas>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="card fade-in">
+                    <h3 class="text-lg font-semibold mb-4">📱 Devices</h3>
+                    <canvas id="devices-chart" height="200"></canvas>
+                </div>
+                <div class="card fade-in">
+                    <h3 class="text-lg font-semibold mb-4">🏆 Top URLs</h3>
+                    <div id="top-urls-list" class="space-y-3 max-h-[300px] overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <div class="card fade-in">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold">🔗 Your URLs</h3>
+                    <div class="flex gap-2">
+                        <button onclick="loadUrls(currentPage - 1)" id="prev-btn" class="btn-secondary text-sm" disabled>← Prev</button>
+                        <span id="page-info" class="text-sm text-gray-500 py-2"></span>
+                        <button onclick="loadUrls(currentPage + 1)" id="next-btn" class="btn-secondary text-sm" disabled>Next →</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Short URL</th>
+                                <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Original URL</th>
+                                <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Clicks</th>
+                                <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Created</th>
+                                <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="urls-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="analytics-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+                <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+                    <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                        <h2 class="text-xl font-semibold" id="modal-title">URL Analytics</h2>
+                        <button onclick="closeAnalyticsModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                    </div>
+                    <div class="p-6">
+                        <div class="flex gap-2 mb-6">
+                            <button onclick="loadUrlAnalytics(currentAnalyticsCode, '24h')" class="btn-secondary text-sm period-btn" data-period="24h">24h</button>
+                            <button onclick="loadUrlAnalytics(currentAnalyticsCode, '7d')" class="btn-primary text-sm period-btn" data-period="7d">7 Days</button>
+                            <button onclick="loadUrlAnalytics(currentAnalyticsCode, '30d')" class="btn-secondary text-sm period-btn" data-period="30d">30 Days</button>
+                            <button onclick="loadUrlAnalytics(currentAnalyticsCode, '90d')" class="btn-secondary text-sm period-btn" data-period="90d">90 Days</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div class="stat-card">
+                                <p class="text-sm text-gray-500">Total Clicks</p>
+                                <p id="modal-total-clicks" class="text-2xl font-bold">-</p>
+                            </div>
+                            <div class="stat-card">
+                                <p class="text-sm text-gray-500">Top Country</p>
+                                <p id="modal-top-country" class="text-2xl font-bold">-</p>
+                            </div>
+                            <div class="stat-card">
+                                <p class="text-sm text-gray-500">Top Device</p>
+                                <p id="modal-top-device" class="text-2xl font-bold">-</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                            <div>
+                                <h4 class="font-medium mb-2">Clicks Over Time</h4>
+                                <canvas id="modal-clicks-chart" height="200"></canvas>
+                            </div>
+                            <div>
+                                <h4 class="font-medium mb-2">Referrers</h4>
+                                <div id="modal-referrers" class="space-y-2 max-h-[250px] overflow-y-auto"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="font-medium mb-2">Recent Clicks</h4>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm">
+                                    <thead>
+                                        <tr class="border-b">
+                                            <th class="text-left py-2 px-3">Time</th>
+                                            <th class="text-left py-2 px-3">Country</th>
+                                            <th class="text-left py-2 px-3">Device</th>
+                                            <th class="text-left py-2 px-3">Browser</th>
+                                            <th class="text-left py-2 px-3">Referrer</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="modal-recent-clicks"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

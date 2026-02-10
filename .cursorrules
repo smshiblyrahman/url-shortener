@@ -1,0 +1,25 @@
+This is a NestJS URL shortener project with Redis caching and PostgreSQL.
+
+Tech stack:
+- NestJS with TypeScript
+- TypeORM with PostgreSQL
+- Redis (cache-manager-redis-yet)
+- Bull for background job processing
+- Passport JWT authentication
+- Swagger for API docs
+
+Architecture patterns:
+- Controller -> Service -> Repository pattern
+- DTOs for validation with class-validator
+- Global exception filter and response transformer
+- Redis caching strategy: cache-aside pattern
+- Async click tracking via Bull queue
+- Rate limiting via @nestjs/throttler
+
+Key conventions:
+- Entities use snake_case column names, camelCase properties
+- All API endpoints under /api prefix
+- Short URL redirect at root /:shortCode
+- Cache keys: url:{code}, analytics:{urlId}:{period}, dashboard:{userId}
+- Error responses follow {success, statusCode, message, path, timestamp}
+- Success responses follow {success, data, timestamp}
